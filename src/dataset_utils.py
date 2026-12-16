@@ -470,22 +470,45 @@ def create_splits(
     ratios: Tuple[float, float, float] = (0.8, 0.1, 0.1),
     strategy: str = "stratified",
     temporal_block_size: int = 8,
+    val_sequence: int = 2,
+    test_sequence: int = 6,
     seed: int = 42,
 ) -> Dict[str, List[ImageRecord]]:
-    """Split TUT Indoor records into 80% train / 10% val / 10% test with all 7 classes in every split.
+    """Split TUT Indoor records into ~80% train / ~10% val / ~10% test with all 7 classes in every split.
 
     Args:
         records: Parsed list of 2,213 ImageRecord instances.
-        ratios: (train_ratio, val_ratio, test_ratio), must sum to 1.0.
+        ratios: (train_ratio, val_ratio, test_ratio), must sum to 1.0 (used by stratified & temporal_block).
         strategy:
             - "stratified": Frame-level iterative multi-label stratification across all 7 classes
               and 6 sequences (yields exact 1771 / 221 / 221 split and matches public benchmark protocol).
+            - "sequence": Whole-sequence holdout with zero cross-video temporal leakage. Defaults to
+              Train = seq {1,3,4,5} (1,809 imgs, 81.74%), Val = sequence_2 (217 imgs, 9.81%, all 7 classes,
+              23 printers), Test = sequence_6 (187 imgs, 8.45%, all 7 classes).
             - "temporal_block": Contiguous temporal chunks of `temporal_block_size` frames per sequence
               stratified across train/val/test to minimize adjacent-frame video correlation while
               preserving all 7 classes in every split.
         temporal_block_size: Number of contiguous frames per chunk when strategy="temporal_block".
+        val_sequence: Sequence ID (1..6) held out as Validation when strategy="sequence" (default 2).
+        test_sequence: Sequence ID (1..6) held out as Test when strategy="sequence" (default 6).
         seed: Random seed for deterministic reproducibility.
     """
+    if strategy == "sequence":
+        if val_sequence == test_sequence:
+            raise ValueError("val_sequence and test_sequence must be distinct sequences.")
+        splits: Dict[str, List[ImageRecord]] = {"train": [], "val": [], "test": []}
+        for r in records:
+            if r.sequence_num == val_sequence:
+                splits["val"].append(r)
+            elif r.sequence_num == test_sequence:
+                splits["test"].append(r)
+            else:
+                splits["train"].append(r)
+        for name in ["train", "val", "test"]:
+            splits[name].sort(key=lambda r: (r.sequence_num, r.frame_num))
+        validate_splits(splits, expected_total=len(records))
+        return splits
+
     if abs(sum(ratios) - 1.0) > 1e-6:
         raise ValueError(f"Split ratios must sum to 1.0, got {ratios}")
 
@@ -501,7 +524,9 @@ def create_splits(
             for idx in range(0, len(seq_list), temporal_block_size):
                 groups.append(seq_list[idx : idx + temporal_block_size])
     else:
-        raise ValueError(f"Unknown split strategy '{strategy}'. Choose 'stratified' or 'temporal_block'.")
+        raise ValueError(
+            f"Unknown split strategy '{strategy}'. Choose 'stratified', 'sequence', or 'temporal_block'."
+        )
 
     splits = _iterative_multilabel_split(groups, ratios=ratios, seed=seed)
     validate_splits(splits, expected_total=len(records))
@@ -679,6 +704,8 @@ def export_yolo_dataset(
             if (
                 existing_meta.get("exported_resolution") in {expected_res_tag, None}
                 and existing_meta.get("total_images") == expected_total
+                and existing_meta.get("splits", {}).get("val", {}).get("num_images") == len(splits["val"])
+                and existing_meta.get("splits", {}).get("test", {}).get("num_images") == len(splits["test"])
             ):
                 cached_splits: Dict[str, List[ImageRecord]] = {"train": [], "val": [], "test": []}
                 all_exist = True

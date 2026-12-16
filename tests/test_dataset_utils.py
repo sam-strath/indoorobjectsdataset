@@ -85,6 +85,17 @@ class TestTUTIndoorDatasetPipeline(unittest.TestCase):
         for split_name, target in [("train", 1771), ("val", 221), ("test", 221)]:
             self.assertAlmostEqual(len(splits[split_name]), target, delta=10)
 
+    def test_whole_sequence_split(self) -> None:
+        """Verify whole-sequence holdout (Val=seq_2, Test=seq_6) has 0 sequence overlap and all 7 classes."""
+        splits = create_splits(self.records, strategy="sequence", val_sequence=2, test_sequence=6)
+        validate_splits(splits, expected_total=2213)
+        self.assertEqual(len(splits["train"]), 1809)
+        self.assertEqual(len(splits["val"]), 217)
+        self.assertEqual(len(splits["test"]), 187)
+        self.assertEqual({r.sequence for r in splits["val"]}, {"sequence_2"})
+        self.assertEqual({r.sequence for r in splits["test"]}, {"sequence_6"})
+        self.assertTrue({r.sequence for r in splits["train"]}.isdisjoint({"sequence_2", "sequence_6"}))
+
     def test_yolo_and_coco_exports(self) -> None:
         """Verify YOLO labels, oversampled training manifest, and COCO JSON annotations export cleanly."""
         splits = create_splits(self.records, ratios=(0.8, 0.1, 0.1), strategy="stratified", seed=42)
