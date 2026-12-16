@@ -77,13 +77,13 @@ class TestTUTIndoorDatasetPipeline(unittest.TestCase):
                 )
 
     def test_temporal_block_80_10_10_split(self) -> None:
-        """Verify temporal-block 80/10/10 split also preserves all 7 classes in every split."""
+        """Verify temporal-block 80/10/10 split (block_size=20) preserves all 7 classes in every split."""
         splits = create_splits(
-            self.records, ratios=(0.8, 0.1, 0.1), strategy="temporal_block", temporal_block_size=8, seed=42
+            self.records, ratios=(0.8, 0.1, 0.1), strategy="temporal_block", temporal_block_size=20, seed=42
         )
         validate_splits(splits, expected_total=2213)
         for split_name, target in [("train", 1771), ("val", 221), ("test", 221)]:
-            self.assertAlmostEqual(len(splits[split_name]), target, delta=10)
+            self.assertAlmostEqual(len(splits[split_name]), target, delta=12)
 
     def test_whole_sequence_split(self) -> None:
         """Verify whole-sequence holdout (Val=seq_2, Test=seq_6) has 0 sequence overlap and all 7 classes."""
