@@ -1,6 +1,9 @@
 # Indoor Object Detection — TUT Indoor Dataset (`arXiv:1807.03142`)
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/sam-strath/indoorobjectsdataset/blob/main/notebooks/indoor_object_detection_training.ipynb)
+[![Open Streamlined Colab Notebook](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/sam-strath/indoorobjectsdataset/blob/main/notebooks/indoor_object_detection_colab.ipynb)
+
+- **Streamlined Standalone Google Colab Notebook (Auto-Downloads from Zenodo `2654485`, `compact_640` only):** [`notebooks/indoor_object_detection_colab.ipynb`](notebooks/indoor_object_detection_colab.ipynb)
+- **Full Remote GPU Server Notebook (with checkpoint resume & multi-run tools):** [`notebooks/indoor_object_detection_training.ipynb`](notebooks/indoor_object_detection_training.ipynb)
 
 End-to-end Exploratory Data Analysis (EDA), verified **80 / 10 / 10% multi-label stratified dataset pipeline** with **pre-downscaled `640 × 360` image export**, and **fast, high-mAP compact object detection notebook** (`YOLO11-S` / `YOLO11-N` @ `640px` + RAM caching + Test-Time Augmentation) for the **TUT Indoor Object Detection Dataset** introduced by Adhikari et al. ([arXiv:1807.03142](https://arxiv.org/pdf/1807.03142), IEEE EUVIP 2018).
 
