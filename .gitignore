@@ -9,7 +9,7 @@ coco_annotations*/
 # Windows / WSL NTFS alternate data stream artifacts
 *:Zone.Identifier
 
-# Model weights, training runs, and checkpoints
+# Model weights, training runs, checkpoints, and local web app runtime storage
 *.pt
 *.pth
 *.onnx
@@ -18,6 +18,9 @@ runs/
 checkpoints/
 outputs/
 wandb/
+app_data/
+models/*.pt
+deploy/cloudflare_tunnel_config.yml
 
 # Python virtual environments and caches
 .venv/

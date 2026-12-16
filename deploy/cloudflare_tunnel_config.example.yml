@@ -1,0 +1,14 @@
+# Example Named Cloudflare Tunnel configuration for a custom Cloudflare domain
+# Copy to `deploy/cloudflare_tunnel_config.yml` and update <TUNNEL_UUID> and your hostname.
+
+tunnel: <TUNNEL_UUID>
+credentials-file: /home/sjdlloyd/.cloudflared/<TUNNEL_UUID>.json
+
+ingress:
+  # Public HTTPS + WSS domain routed to the local FastAPI real-time detector & labelling server
+  - hostname: labels.yourdomain.com
+    service: http://127.0.0.1:8000
+    originRequest:
+      noTLSVerify: true
+      connectTimeout: 30s
+  - service: http_status:404

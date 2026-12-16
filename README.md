@@ -23,9 +23,42 @@ indoorobjectsdataset/
 │   └── figures/                                     # 7 publication-grade EDA diagnostic visualizations
 ├── notebooks/
 │   └── indoor_object_detection_training.ipynb       # Complete training, 7-class mAP evaluation & Good/Bad gallery notebook
+├── app/                                             # Real-time bounding-box web app + collaborative labelling studio
+│   ├── server.py                                    # FastAPI + WebSocket (/ws/detect) backend with token auth
+│   ├── detector.py                                  # Hot-swappable YOLO engine (rectilinear + 360° multi-tile modes)
+│   ├── storage.py                                   # SQLite (WAL) store for dynamic categories, boxes & YOLO/COCO exports
+│   └── static/                                      # Responsive dark-mode HTML5 Canvas UI (desktop & mobile camera ready)
+├── scripts/
+│   └── run_app.sh                                   # 1-command launcher (local, quick tunnel, or custom Cloudflare domain)
+├── deploy/
+│   ├── CLOUDFLARE_SETUP.md                          # Step-by-step custom Cloudflare domain & Zero Trust setup guide
+│   └── cloudflare_tunnel_config.example.yml         # Example named tunnel ingress config
 └── tests/
-    └── test_dataset_utils.py                        # Unit tests for XML parsing, box clipping, 80/10/10 splits & exports
+    ├── test_dataset_utils.py                        # Unit tests for XML parsing, box clipping, 80/10/10 splits & exports
+    └── test_web_app.py                              # Integration tests for WebSocket detection, categories, labelling & auth
 ```
+
+---
+
+## Real-Time Detection & Collaborative Labelling Web App (Local + Cloudflare Domain)
+
+Launch the integrated **Real-Time Detector + Collaborative Labelling Studio** locally or expose it through your Cloudflare domain (full guide in [`deploy/CLOUDFLARE_SETUP.md`](deploy/CLOUDFLARE_SETUP.md)):
+
+```bash
+# 1. Run locally at http://localhost:8000
+./scripts/run_app.sh
+
+# 2. Share via your custom Cloudflare domain (with built-in workspace token gate)
+APP_ACCESS_TOKEN="team-passcode" CLOUDFLARE_TUNNEL_TOKEN="<TOKEN>" ./scripts/run_app.sh --token-tunnel
+
+# 3. Or launch an instant temporary https://*.trycloudflare.com link
+APP_ACCESS_TOKEN="team-passcode" ./scripts/run_app.sh --quick-tunnel
+```
+
+**Key App Capabilities:**
+- **Live Real-Time Bounding Boxes (`/ws/detect`):** Stream a laptop webcam, a **smartphone rear camera remotely over Cloudflare HTTPS** (handheld Matterport-style preview), an uploaded walkthrough video / **360° equirectangular panorama** (with automatic `360° Multi-Tile` mode), or live corridor sequences from the local TUT Indoor dataset.
+- **1-Click Semi-Automatic Capture & Stage-2 Proposals:** Freeze any live frame + its AI boxes directly into the Labelling Studio, or click **✨ AI Auto-Propose** on uploaded frames (implementing Adhikari et al.'s model-assisted annotation workflow).
+- **Dynamic Custom Categories & Exports:** Add new categories + custom colors on the fly (e.g., `fireextinguisher_sign`, `door`, `smoke_detector`), draw/move/8-handle-resize boxes with hotkeys (`W`, `V`, `1–9`, `Ctrl+Z`, `Enter`), and export ready-to-train **Ultralytics YOLO (`.zip`)** or **COCO (`.json`)** datasets.
 
 ---
 

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Indoor Spatial Vision — Real-Time Detector &amp; Labelling Studio</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- Optional Cloudflare Access Token Modal (shown only when APP_ACCESS_TOKEN is enabled on server) -->
+  <div id="authModal" class="modal hidden">
+    <div class="modal-card">
+      <h2>🔒 Workspace Access Token Required</h2>
+      <p>This instance is protected for shared Cloudflare domain access. Enter your workspace token to continue.</p>
+      <form id="authForm" class="row-gap">
+        <input id="authTokenInput" type="password" placeholder="Enter APP_ACCESS_TOKEN..." required />
+        <button type="submit" class="btn btn-primary">Unlock Workspace</button>
+      </form>
+      <div id="authError" class="error-text hidden">Invalid token. Please try again.</div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <div>
+        <div class="brand-title">Indoor Spatial Vision</div>
+        <div class="brand-sub">Matterport Handheld &amp; 360° Real-Time Detector + Labelling Studio</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs">
+      <button id="tabLiveBtn" class="tab-btn active" data-tab="live">🎥 Live Real-Time Detector</button>
+      <button id="tabLabelBtn" class="tab-btn" data-tab="label">🏷️ Labelling Studio <span id="navImgCount" class="pill">0</span></button>
+    </nav>
+
+    <div class="topbar-right">
+      <label class="model-picker">
+        <span>Model:</span>
+        <select id="modelSelect"></select>
+      </label>
+      <span id="wsBadge" class="status-badge offline">Idle</span>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- TAB 1: REAL-TIME BOUNDING BOX DETECTOR                                -->
+  <!-- ===================================================================== -->
+  <main id="tab-live" class="workspace active">
+    <aside class="panel sidebar-left">
+      <h3>Stream Source</h3>
+      <div class="stack-sm">
+        <button id="btnStartCam" class="btn btn-primary full">📷 Start Camera (Webcam / Phone)</button>
+        <button id="btnFlipCam" class="btn btn-secondary full hidden">🔄 Switch Front / Rear Camera</button>
+        <button id="btnDemoWalk" class="btn btn-accent full">🚶 Stream TUT Indoor Walkthrough</button>
+        <label class="btn btn-secondary full file-label">
+          🎞️ Load Walkthrough Video / 360° Image
+          <input id="liveMediaInput" type="file" accept="video/*,image/*" hidden />
+        </label>
+        <button id="btnStopLive" class="btn btn-danger full" disabled>⏹ Stop Stream</button>
+      </div>
+
+      <hr class="divider" />
+      <h3>Inference Settings</h3>
+      <div class="control-group">
+        <div class="control-label">
+          <span>Camera / Lens Mode</span>
+        </div>
+        <select id="liveProjMode" class="full-select">
+          <option value="rectilinear">Rectilinear (Handheld / Webcam)</option>
+          <option value="360_tiles">360° Equirectangular (Multi-Tile)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Inference Resolution</span>
+        </div>
+        <select id="liveImgsz" class="full-select">
+          <option value="320">320 px (Ultra-Fast CPU/Mobile)</option>
+          <option value="480">480 px (Fast Real-Time)</option>
+          <option value="640" selected>640 px (Balanced Default)</option>
+          <option value="960">960 px (High Detail GPU)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Confidence Threshold</span>
+          <strong id="liveConfVal">0.30</strong>
+        </div>
+        <input id="liveConf" type="range" min="0.05" max="0.90" step="0.05" value="0.30" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>NMS IoU Threshold</span>
+          <strong id="liveIouVal">0.55</strong>
+        </div>
+        <input id="liveIou" type="range" min="0.20" max="0.90" step="0.05" value="0.55" />
+      </div>
+
+      <hr class="divider" />
+      <h3>Semi-Automatic Capture</h3>
+      <p class="hint">Freeze the live frame along with its current AI bounding boxes directly into the Labelling Studio queue.</p>
+      <button id="btnCaptureToLabeller" class="btn btn-success full" disabled>📥 Capture Frame + Boxes to Labeller</button>
+    </aside>
+
+    <section class="stage-container">
+      <div class="telemetry-bar">
+        <div class="metric-chip">FPS: <strong id="metricFps">0.0</strong></div>
+        <div class="metric-chip">Inference: <strong id="metricMs">— ms</strong></div>
+        <div class="metric-chip">Objects: <strong id="metricCount">0</strong></div>
+        <div class="metric-chip">Resolution: <strong id="metricRes">—</strong></div>
+      </div>
+
+      <div class="live-viewport" id="liveViewport">
+        <video id="liveVideo" playsinline muted class="hidden"></video>
+        <canvas id="liveCanvas"></canvas>
+        <div id="livePlaceholder" class="placeholder-overlay">
+          <div class="placeholder-box">
+            <h2>Real-Time Indoor Object Detection</h2>
+            <p>Start a live webcam / smartphone rear camera (works remotely over HTTPS Cloudflare Tunnel), load a walkthrough video or 360° panorama, or click <strong>Stream TUT Indoor Walkthrough</strong> to test immediately.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel sidebar-right">
+      <h3>Live Detections</h3>
+      <div id="liveClassSummary" class="chip-wrap empty-hint">No active detections yet.</div>
+      <hr class="divider" />
+      <h3>Detection Feed</h3>
+      <div id="liveDetList" class="det-list"></div>
+    </aside>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- TAB 2: COLLABORATIVE WEB LABELLING STUDIO                             -->
+  <!-- ===================================================================== -->
+  <main id="tab-label" class="workspace">
+    <!-- Left Sidebar: Image Queue -->
+    <aside class="panel sidebar-left">
+      <div class="row-between">
+        <h3>Dataset Queue</h3>
+        <span id="queueStats" class="muted-sm">0 imgs</span>
+      </div>
+
+      <div class="stack-sm">
+        <label class="btn btn-primary full file-label">
+          📤 Upload Images
+          <input id="uploadImagesInput" type="file" accept="image/*" multiple hidden />
+        </label>
+        <button id="btnImportTut" class="btn btn-secondary full">📦 Import 24 TUT Indoor Frames</button>
+      </div>
+
+      <div class="filter-pills" id="statusFilterPills">
+        <button class="pill-btn active" data-status="all">All</button>
+        <button class="pill-btn" data-status="unlabeled">Unlabeled</button>
+        <button class="pill-btn" data-status="draft">Draft</button>
+        <button class="pill-btn" data-status="verified">Verified</button>
+      </div>
+
+      <div id="imageQueueList" class="image-list"></div>
+    </aside>
+
+    <!-- Center: Interactive Bounding Box Canvas -->
+    <section class="stage-container">
+      <div class="editor-toolbar">
+        <div class="tool-group">
+          <button id="toolDrawBtn" class="btn btn-sm active" title="Draw Bounding Box (Key: W)">✏️ Draw (W)</button>
+          <button id="toolSelectBtn" class="btn btn-sm" title="Select / Move / Resize Box (Key: V)">🖱️ Select / Edit (V)</button>
+          <button id="btnUndo" class="btn btn-sm" title="Undo (Ctrl+Z)">↩ Undo</button>
+          <button id="btnZoomFit" class="btn btn-sm" title="Reset Zoom">🔍 Fit</button>
+        </div>
+
+        <div class="tool-group">
+          <label class="inline-check" title="Automatically add newly predicted AI classes to your category list">
+            <input id="chkAutoCreateCats" type="checkbox" />
+            <span>Auto-add AI classes</span>
+          </label>
+          <button id="btnAutoLabel" class="btn btn-sm btn-accent" title="Adhikari et al. Stage-2 Model-Assisted Proposal Generation">✨ AI Auto-Propose</button>
+          <button id="btnClearBoxes" class="btn btn-sm btn-ghost" title="Clear all boxes on current frame">🗑 Clear</button>
+        </div>
+
+        <div class="tool-group">
+          <button id="btnSaveDraft" class="btn btn-sm btn-secondary" title="Save Draft (Ctrl+S)">💾 Save Draft</button>
+          <button id="btnVerifyNext" class="btn btn-sm btn-success" title="Mark Verified &amp; Advance (Enter)">✓ Verify &amp; Next</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrapper" id="editorViewport">
+        <canvas id="editorCanvas"></canvas>
+        <div id="editorPlaceholder" class="placeholder-overlay">
+          <div class="placeholder-box">
+            <h2>Collaborative Bounding-Box Labelling Studio</h2>
+            <p>Upload handheld / 360° crop images, capture frames from the Live Detector, or click <strong>Import 24 TUT Indoor Frames</strong> on the left to begin annotating.</p>
+            <p class="muted-sm">Shortcuts: <strong>W</strong> Draw · <strong>V</strong> Select/Resize · <strong>1–9</strong> Assign Category · <strong>Del</strong> Remove Box · <strong>Ctrl+S</strong> Save · <strong>Enter</strong> Verify &amp; Next</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="editor-footer">
+        <span id="editorFileInfo" class="muted-sm">No image selected</span>
+        <span id="editorSaveState" class="muted-sm">Ready</span>
+      </div>
+    </section>
+
+    <!-- Right Sidebar: Dynamic Categories, Current Frame Boxes & Export -->
+    <aside class="panel sidebar-right">
+      <h3>Categories (Add / Select)</h3>
+      <form id="addCategoryForm" class="cat-add-form">
+        <input id="newCatColor" type="color" value="#ec4899" title="Pick Category Color" />
+        <input id="newCatName" type="text" placeholder="New category (e.g. door)..." maxlength="50" required />
+        <button type="submit" class="btn btn-primary btn-sm">+ Add</button>
+      </form>
+      <div id="categoryList" class="category-list"></div>
+
+      <hr class="divider" />
+      <div class="row-between">
+        <h3>Boxes in Frame</h3>
+        <span id="frameBoxCount" class="pill">0</span>
+      </div>
+      <div id="frameBoxesList" class="box-list"></div>
+
+      <hr class="divider" />
+      <h3>Export Labelled Dataset</h3>
+      <label class="inline-check mb-xs">
+        <input id="chkExportVerifiedOnly" type="checkbox" />
+        <span>Export verified images only</span>
+      </label>
+      <div class="stack-sm">
+        <button id="btnExportYolo" class="btn btn-primary full">⬇ Export YOLO Dataset (.zip)</button>
+        <button id="btnExportCoco" class="btn btn-secondary full">⬇ Export COCO JSON (.json)</button>
+      </div>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
