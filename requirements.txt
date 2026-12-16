@@ -1,0 +1,19 @@
+# Core deep learning & object detection (Remote GPU Jupyter Server / Google Colab)
+torch>=2.2.0
+torchvision>=0.17.0
+ultralytics>=8.3.0
+
+# Evaluation, ensembling & augmentations
+pycocotools>=2.0.7
+albumentations>=1.4.0
+ensemble-boxes>=1.0.9
+
+# Data analysis, splitting & visualization
+numpy>=1.26.0
+pandas>=2.1.0
+scipy>=1.11.0
+scikit-learn>=1.3.0
+Pillow>=10.0.0
+matplotlib>=3.8.0
+seaborn>=0.13.0
+tqdm>=4.66.0

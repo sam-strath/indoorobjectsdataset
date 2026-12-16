@@ -1,0 +1,110 @@
+"""Unit and integration tests for TUT Indoor Object Detection dataset parsing,
+coordinate clipping, 80/10/10 stratified splitting, and YOLO/COCO export.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from src.dataset_utils import (
+    CLASSES,
+    compute_repeat_factors,
+    create_splits,
+    export_coco_json,
+    export_yolo_dataset,
+    locate_or_extract_dataset,
+    parse_tut_dataset,
+    summarize_splits,
+    validate_splits,
+)
+
+
+class TestTUTIndoorDatasetPipeline(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.dataset_root = locate_or_extract_dataset(REPO_ROOT)
+        cls.records, cls.anomalies = parse_tut_dataset(cls.dataset_root, clip_boxes=True)
+
+    def test_total_counts_match_paper(self) -> None:
+        """Verify 2,213 frames, 4,595 bounding boxes, and all 7 canonical classes."""
+        self.assertEqual(len(self.records), 2213)
+        total_boxes = sum(len(r.boxes) for r in self.records)
+        self.assertEqual(total_boxes, 4595)
+        observed_classes = {b.label for r in self.records for b in r.boxes}
+        self.assertEqual(observed_classes, set(CLASSES))
+
+    def test_out_of_bounds_boxes_are_clipped(self) -> None:
+        """Verify the 11 out-of-bounds XML boxes are detected and clipped strictly to [0,1280]x[0,720]."""
+        self.assertEqual(len(self.anomalies), 11)
+        for rec in self.records:
+            for b in rec.boxes:
+                self.assertGreaterEqual(b.x1, 0.0)
+                self.assertGreaterEqual(b.y1, 0.0)
+                self.assertLessEqual(b.x2, float(rec.width))
+                self.assertLessEqual(b.y2, float(rec.height))
+                self.assertGreater(b.width, 0.0)
+                self.assertGreater(b.height, 0.0)
+                cid, cx, cy, bw, bh = b.to_yolo(rec.width, rec.height)
+                self.assertIn(cid, range(len(CLASSES)))
+                for coord in (cx, cy, bw, bh):
+                    self.assertGreaterEqual(coord, 0.0)
+                    self.assertLessEqual(coord, 1.0)
+
+    def test_stratified_80_10_10_split(self) -> None:
+        """Verify exact 80/10/10 split sizes, zero data leakage, and all 7 classes in every split."""
+        splits = create_splits(self.records, ratios=(0.8, 0.1, 0.1), strategy="stratified", seed=42)
+        validate_splits(splits, expected_total=2213)
+
+        self.assertEqual(len(splits["train"]), 1771)
+        self.assertEqual(len(splits["val"]), 221)
+        self.assertEqual(len(splits["test"]), 221)
+
+        summary = summarize_splits(splits)
+        for split_name in ["train", "val", "test"]:
+            for cls_name in CLASSES:
+                self.assertGreater(
+                    summary["splits"][split_name]["boxes_per_class"][cls_name],
+                    0,
+                    f"Class {cls_name} missing from {split_name}!",
+                )
+
+    def test_temporal_block_80_10_10_split(self) -> None:
+        """Verify temporal-block 80/10/10 split also preserves all 7 classes in every split."""
+        splits = create_splits(
+            self.records, ratios=(0.8, 0.1, 0.1), strategy="temporal_block", temporal_block_size=8, seed=42
+        )
+        validate_splits(splits, expected_total=2213)
+        for split_name, target in [("train", 1771), ("val", 221), ("test", 221)]:
+            self.assertAlmostEqual(len(splits[split_name]), target, delta=10)
+
+    def test_yolo_and_coco_exports(self) -> None:
+        """Verify YOLO labels, oversampled training manifest, and COCO JSON annotations export cleanly."""
+        splits = create_splits(self.records, ratios=(0.8, 0.1, 0.1), strategy="stratified", seed=42)
+        repeats = compute_repeat_factors(splits["train"], threshold=0.15, max_repeat=4)
+        self.assertTrue(any(v > 1 for v in repeats.values()))
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_path = Path(tmpdir)
+            yolo_out = export_yolo_dataset(splits, tmp_path / "yolo", use_symlinks=True)
+            self.assertTrue(yolo_out["dataset_yaml"].is_file())
+            self.assertTrue(yolo_out["dataset_oversampled_yaml"].is_file())
+
+            val_lines = (tmp_path / "yolo" / "val.txt").read_text(encoding="utf-8").strip().splitlines()
+            self.assertEqual(len(val_lines), 221)
+
+            coco_out = export_coco_json(splits, tmp_path / "coco")
+            val_coco = json.loads(coco_out["val"].read_text(encoding="utf-8"))
+            self.assertEqual(len(val_coco["images"]), 221)
+            self.assertEqual(len(val_coco["categories"]), 7)
+
+
+if __name__ == "__main__":
+    unittest.main()

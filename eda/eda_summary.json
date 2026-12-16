@@ -1,0 +1,929 @@
+{
+  "dataset_name": "TUT Indoor Object Detection Dataset (Version 1.1)",
+  "paper_reference": "Adhikari et al., 'Faster Bounding Box Annotation for Object Detection in Indoor Scenes', EUVIP 2018 (arXiv:1807.03142)",
+  "total_images": 2213,
+  "resolution": "1280x720 RGB (100% uniform across all 2,213 images)",
+  "total_boxes": 4595,
+  "num_classes": 7,
+  "classes": [
+    "fireextinguisher",
+    "chair",
+    "exit",
+    "clock",
+    "trashbin",
+    "screen",
+    "printer"
+  ],
+  "empty_background_images": [
+    {
+      "sequence": "sequence_2",
+      "filename": "frame_s2_18.jpg"
+    },
+    {
+      "sequence": "sequence_2",
+      "filename": "frame_s2_50.jpg"
+    },
+    {
+      "sequence": "sequence_2",
+      "filename": "frame_s2_51.jpg"
+    },
+    {
+      "sequence": "sequence_2",
+      "filename": "frame_s2_75.jpg"
+    },
+    {
+      "sequence": "sequence_3",
+      "filename": "frame_s3_634.jpg"
+    },
+    {
+      "sequence": "sequence_4",
+      "filename": "frame_s4_28.jpg"
+    }
+  ],
+  "out_of_bounds_anomalies_count": 11,
+  "out_of_bounds_anomalies": [
+    {
+      "sequence": "sequence_1",
+      "filename": "frame_s1_6.jpg",
+      "label": "fireextinguisher",
+      "raw_bbox_xywh": [
+        948,
+        499,
+        142,
+        226
+      ],
+      "raw_bbox_xyxy": [
+        948.0,
+        499.0,
+        1090.0,
+        725.0
+      ],
+      "clipped_bbox_xyxy": [
+        948.0,
+        499.0,
+        1090.0,
+        720.0
+      ]
+    },
+    {
+      "sequence": "sequence_2",
+      "filename": "frame_s2_111.jpg",
+      "label": "trashbin",
+      "raw_bbox_xywh": [
+        278,
+        -2,
+        147,
+        424
+      ],
+      "raw_bbox_xyxy": [
+        278.0,
+        -2.0,
+        425.0,
+        422.0
+      ],
+      "clipped_bbox_xyxy": [
+        278.0,
+        0.0,
+        425.0,
+        422.0
+      ]
+    },
+    {
+      "sequence": "sequence_2",
+      "filename": "frame_s2_43.jpg",
+      "label": "chair",
+      "raw_bbox_xywh": [
+        -2,
+        168,
+        413,
+        532
+      ],
+      "raw_bbox_xyxy": [
+        -2.0,
+        168.0,
+        411.0,
+        700.0
+      ],
+      "clipped_bbox_xyxy": [
+        0.0,
+        168.0,
+        411.0,
+        700.0
+      ]
+    },
+    {
+      "sequence": "sequence_3",
+      "filename": "frame_s3_1099.jpg",
+      "label": "chair",
+      "raw_bbox_xywh": [
+        249,
+        309,
+        500,
+        412
+      ],
+      "raw_bbox_xyxy": [
+        249.0,
+        309.0,
+        749.0,
+        721.0
+      ],
+      "clipped_bbox_xyxy": [
+        249.0,
+        309.0,
+        749.0,
+        720.0
+      ]
+    },
+    {
+      "sequence": "sequence_3",
+      "filename": "frame_s3_857.jpg",
+      "label": "printer",
+      "raw_bbox_xywh": [
+        541,
+        183,
+        639,
+        540
+      ],
+      "raw_bbox_xyxy": [
+        541.0,
+        183.0,
+        1180.0,
+        723.0
+      ],
+      "clipped_bbox_xyxy": [
+        541.0,
+        183.0,
+        1180.0,
+        720.0
+      ]
+    },
+    {
+      "sequence": "sequence_3",
+      "filename": "frame_s3_900.jpg",
+      "label": "printer",
+      "raw_bbox_xywh": [
+        665,
+        520,
+        341,
+        201
+      ],
+      "raw_bbox_xyxy": [
+        665.0,
+        520.0,
+        1006.0,
+        721.0
+      ],
+      "clipped_bbox_xyxy": [
+        665.0,
+        520.0,
+        1006.0,
+        720.0
+      ]
+    },
+    {
+      "sequence": "sequence_3",
+      "filename": "frame_s3_903.jpg",
+      "label": "trashbin",
+      "raw_bbox_xywh": [
+        467,
+        -1,
+        176,
+        364
+      ],
+      "raw_bbox_xyxy": [
+        467.0,
+        -1.0,
+        643.0,
+        363.0
+      ],
+      "clipped_bbox_xyxy": [
+        467.0,
+        0.0,
+        643.0,
+        363.0
+      ]
+    },
+    {
+      "sequence": "sequence_4",
+      "filename": "frame_s4_53.jpg",
+      "label": "screen",
+      "raw_bbox_xywh": [
+        936,
+        431,
+        345,
+        263
+      ],
+      "raw_bbox_xyxy": [
+        936.0,
+        431.0,
+        1281.0,
+        694.0
+      ],
+      "clipped_bbox_xyxy": [
+        936.0,
+        431.0,
+        1280.0,
+        694.0
+      ]
+    },
+    {
+      "sequence": "sequence_5",
+      "filename": "frame_s5_134.jpg",
+      "label": "fireextinguisher",
+      "raw_bbox_xywh": [
+        460,
+        453,
+        148,
+        268
+      ],
+      "raw_bbox_xyxy": [
+        460.0,
+        453.0,
+        608.0,
+        721.0
+      ],
+      "clipped_bbox_xyxy": [
+        460.0,
+        453.0,
+        608.0,
+        720.0
+      ]
+    },
+    {
+      "sequence": "sequence_5",
+      "filename": "frame_s5_49.jpg",
+      "label": "trashbin",
+      "raw_bbox_xywh": [
+        838,
+        576,
+        86,
+        145
+      ],
+      "raw_bbox_xyxy": [
+        838.0,
+        576.0,
+        924.0,
+        721.0
+      ],
+      "clipped_bbox_xyxy": [
+        838.0,
+        576.0,
+        924.0,
+        720.0
+      ]
+    },
+    {
+      "sequence": "sequence_5",
+      "filename": "frame_s5_87.jpg",
+      "label": "fireextinguisher",
+      "raw_bbox_xywh": [
+        651,
+        469,
+        157,
+        253
+      ],
+      "raw_bbox_xyxy": [
+        651.0,
+        469.0,
+        808.0,
+        722.0
+      ],
+      "clipped_bbox_xyxy": [
+        651.0,
+        469.0,
+        808.0,
+        720.0
+      ]
+    }
+  ],
+  "ground_truth_overlap": {
+    "max_same_class_iou": 0.3402,
+    "max_any_class_iou": 0.3402,
+    "pairs_with_iou_ge_0_10": 65
+  },
+  "per_class_stats": {
+    "fireextinguisher": {
+      "instances": 1684,
+      "instance_share_pct": 36.65,
+      "images_present": 818,
+      "image_prevalence_pct": 36.96,
+      "median_width_px": 87.0,
+      "median_height_px": 112.0,
+      "median_area_pct": 1.08,
+      "median_aspect_ratio": 0.81,
+      "coco_small_count": 6,
+      "coco_medium_count": 763,
+      "coco_large_count": 915,
+      "coco_small_pct": 0.4,
+      "coco_medium_pct": 45.3,
+      "coco_large_pct": 54.3,
+      "mean_norm_cx": 0.459,
+      "mean_norm_cy": 0.394
+    },
+    "chair": {
+      "instances": 1662,
+      "instance_share_pct": 36.17,
+      "images_present": 850,
+      "image_prevalence_pct": 38.41,
+      "median_width_px": 273.0,
+      "median_height_px": 381.0,
+      "median_area_pct": 10.74,
+      "median_aspect_ratio": 0.78,
+      "coco_small_count": 1,
+      "coco_medium_count": 32,
+      "coco_large_count": 1629,
+      "coco_small_pct": 0.1,
+      "coco_medium_pct": 1.9,
+      "coco_large_pct": 98.0,
+      "mean_norm_cx": 0.503,
+      "mean_norm_cy": 0.513
+    },
+    "exit": {
+      "instances": 545,
+      "instance_share_pct": 11.86,
+      "images_present": 504,
+      "image_prevalence_pct": 22.77,
+      "median_width_px": 108.0,
+      "median_height_px": 79.0,
+      "median_area_pct": 0.95,
+      "median_aspect_ratio": 1.34,
+      "coco_small_count": 4,
+      "coco_medium_count": 278,
+      "coco_large_count": 263,
+      "coco_small_pct": 0.7,
+      "coco_medium_pct": 51.0,
+      "coco_large_pct": 48.3,
+      "mean_norm_cx": 0.54,
+      "mean_norm_cy": 0.317
+    },
+    "clock": {
+      "instances": 280,
+      "instance_share_pct": 6.09,
+      "images_present": 277,
+      "image_prevalence_pct": 12.52,
+      "median_width_px": 126.0,
+      "median_height_px": 124.0,
+      "median_area_pct": 1.68,
+      "median_aspect_ratio": 1.03,
+      "coco_small_count": 0,
+      "coco_medium_count": 101,
+      "coco_large_count": 179,
+      "coco_small_pct": 0.0,
+      "coco_medium_pct": 36.1,
+      "coco_large_pct": 63.9,
+      "mean_norm_cx": 0.504,
+      "mean_norm_cy": 0.371
+    },
+    "trashbin": {
+      "instances": 228,
+      "instance_share_pct": 4.96,
+      "images_present": 170,
+      "image_prevalence_pct": 7.68,
+      "median_width_px": 188.5,
+      "median_height_px": 349.5,
+      "median_area_pct": 7.05,
+      "median_aspect_ratio": 0.54,
+      "coco_small_count": 0,
+      "coco_medium_count": 21,
+      "coco_large_count": 207,
+      "coco_small_pct": 0.0,
+      "coco_medium_pct": 9.2,
+      "coco_large_pct": 90.8,
+      "mean_norm_cx": 0.513,
+      "mean_norm_cy": 0.521
+    },
+    "screen": {
+      "instances": 115,
+      "instance_share_pct": 2.5,
+      "images_present": 94,
+      "image_prevalence_pct": 4.25,
+      "median_width_px": 346.0,
+      "median_height_px": 436.0,
+      "median_area_pct": 17.49,
+      "median_aspect_ratio": 0.96,
+      "coco_small_count": 0,
+      "coco_medium_count": 0,
+      "coco_large_count": 115,
+      "coco_small_pct": 0.0,
+      "coco_medium_pct": 0.0,
+      "coco_large_pct": 100.0,
+      "mean_norm_cx": 0.554,
+      "mean_norm_cy": 0.498
+    },
+    "printer": {
+      "instances": 81,
+      "instance_share_pct": 1.76,
+      "images_present": 81,
+      "image_prevalence_pct": 3.66,
+      "median_width_px": 386.0,
+      "median_height_px": 556.0,
+      "median_area_pct": 23.98,
+      "median_aspect_ratio": 0.68,
+      "coco_small_count": 0,
+      "coco_medium_count": 0,
+      "coco_large_count": 81,
+      "coco_small_pct": 0.0,
+      "coco_medium_pct": 0.0,
+      "coco_large_pct": 100.0,
+      "mean_norm_cx": 0.557,
+      "mean_norm_cy": 0.572
+    }
+  },
+  "per_sequence_stats": {
+    "sequence_1": {
+      "num_images": 148,
+      "image_share_pct": 6.69,
+      "num_boxes": 241,
+      "num_empty_images": 0,
+      "frame_min": 1,
+      "frame_max": 149,
+      "missing_frame_indices": [
+        140
+      ],
+      "classes_present": [
+        "fireextinguisher",
+        "chair",
+        "exit",
+        "clock",
+        "trashbin"
+      ],
+      "classes_missing": [
+        "screen",
+        "printer"
+      ],
+      "mean_brightness": 170.2,
+      "median_sharpness": 670.4
+    },
+    "sequence_2": {
+      "num_images": 217,
+      "image_share_pct": 9.81,
+      "num_boxes": 346,
+      "num_empty_images": 4,
+      "frame_min": 1,
+      "frame_max": 217,
+      "missing_frame_indices": [],
+      "classes_present": [
+        "fireextinguisher",
+        "chair",
+        "exit",
+        "clock",
+        "trashbin",
+        "screen",
+        "printer"
+      ],
+      "classes_missing": [],
+      "mean_brightness": 162.2,
+      "median_sharpness": 935.0
+    },
+    "sequence_3": {
+      "num_images": 1154,
+      "image_share_pct": 52.15,
+      "num_boxes": 2685,
+      "num_empty_images": 1,
+      "frame_min": 1,
+      "frame_max": 1154,
+      "missing_frame_indices": [],
+      "classes_present": [
+        "fireextinguisher",
+        "chair",
+        "exit",
+        "clock",
+        "trashbin",
+        "screen",
+        "printer"
+      ],
+      "classes_missing": [],
+      "mean_brightness": 165.3,
+      "median_sharpness": 1036.8
+    },
+    "sequence_4": {
+      "num_images": 278,
+      "image_share_pct": 12.56,
+      "num_boxes": 438,
+      "num_empty_images": 1,
+      "frame_min": 1,
+      "frame_max": 297,
+      "missing_frame_indices": [
+        16,
+        266,
+        267,
+        268,
+        269,
+        270,
+        271,
+        272,
+        273,
+        274,
+        275,
+        276,
+        277,
+        278,
+        279,
+        280,
+        281,
+        282,
+        283
+      ],
+      "classes_present": [
+        "fireextinguisher",
+        "chair",
+        "exit",
+        "clock",
+        "trashbin",
+        "screen"
+      ],
+      "classes_missing": [
+        "printer"
+      ],
+      "mean_brightness": 162.9,
+      "median_sharpness": 950.3
+    },
+    "sequence_5": {
+      "num_images": 229,
+      "image_share_pct": 10.35,
+      "num_boxes": 466,
+      "num_empty_images": 0,
+      "frame_min": 1,
+      "frame_max": 229,
+      "missing_frame_indices": [],
+      "classes_present": [
+        "fireextinguisher",
+        "chair",
+        "exit",
+        "clock",
+        "trashbin",
+        "screen"
+      ],
+      "classes_missing": [
+        "printer"
+      ],
+      "mean_brightness": 170.3,
+      "median_sharpness": 909.3
+    },
+    "sequence_6": {
+      "num_images": 187,
+      "image_share_pct": 8.45,
+      "num_boxes": 419,
+      "num_empty_images": 0,
+      "frame_min": 1,
+      "frame_max": 187,
+      "missing_frame_indices": [],
+      "classes_present": [
+        "fireextinguisher",
+        "chair",
+        "exit",
+        "clock",
+        "trashbin",
+        "screen",
+        "printer"
+      ],
+      "classes_missing": [],
+      "mean_brightness": 175.6,
+      "median_sharpness": 751.6
+    }
+  },
+  "temporal_and_leakage_analysis": {
+    "mad_by_lag": {
+      "lag_1": {
+        "mean": 24.87,
+        "median": 21.99
+      },
+      "lag_2": {
+        "mean": 32.13,
+        "median": 30.51
+      },
+      "lag_5": {
+        "mean": 41.88,
+        "median": 43.77
+      },
+      "lag_10": {
+        "mean": 48.5,
+        "median": 50.9
+      },
+      "lag_25": {
+        "mean": 54.11,
+        "median": 55.22
+      }
+    },
+    "corr_by_lag": {
+      "lag_1": {
+        "mean": 0.6512,
+        "median": 0.7111
+      },
+      "lag_2": {
+        "mean": 0.5283,
+        "median": 0.5686
+      },
+      "lag_5": {
+        "mean": 0.3576,
+        "median": 0.3117
+      },
+      "lag_10": {
+        "mean": 0.2432,
+        "median": 0.173
+      },
+      "lag_25": {
+        "mean": 0.1497,
+        "median": 0.0907
+      }
+    },
+    "random_pairs": {
+      "mad_mean": 61.92,
+      "mad_median": 61.36,
+      "corr_mean": 0.0211,
+      "corr_median": 0.0146
+    },
+    "adjacent_leakage_comparison": {
+      "stratified_80_10_10": {
+        "eval_frames": 442,
+        "eval_frames_with_immediate_neighbor_in_train": 416,
+        "adjacent_neighbor_in_train_pct": 94.12
+      },
+      "temporal_block_80_10_10_b8": {
+        "eval_frames": 449,
+        "eval_frames_with_immediate_neighbor_in_train": 84,
+        "adjacent_neighbor_in_train_pct": 18.71
+      }
+    }
+  },
+  "splits": {
+    "stratified_80_10_10": {
+      "total_images": 2213,
+      "splits": {
+        "train": {
+          "num_images": 1771,
+          "image_pct": 80.03,
+          "num_empty_images": 5,
+          "total_boxes": 3693,
+          "boxes_per_class": {
+            "fireextinguisher": 1345,
+            "chair": 1355,
+            "exit": 434,
+            "clock": 222,
+            "trashbin": 179,
+            "screen": 93,
+            "printer": 65
+          },
+          "images_per_class": {
+            "fireextinguisher": 654,
+            "chair": 683,
+            "exit": 403,
+            "clock": 221,
+            "trashbin": 136,
+            "screen": 75,
+            "printer": 65
+          },
+          "images_per_sequence": {
+            "sequence_1": 118,
+            "sequence_2": 173,
+            "sequence_3": 926,
+            "sequence_4": 222,
+            "sequence_5": 183,
+            "sequence_6": 149
+          }
+        },
+        "val": {
+          "num_images": 221,
+          "image_pct": 9.99,
+          "num_empty_images": 1,
+          "total_boxes": 459,
+          "boxes_per_class": {
+            "fireextinguisher": 167,
+            "chair": 162,
+            "exit": 56,
+            "clock": 29,
+            "trashbin": 25,
+            "screen": 12,
+            "printer": 8
+          },
+          "images_per_class": {
+            "fireextinguisher": 82,
+            "chair": 88,
+            "exit": 51,
+            "clock": 28,
+            "trashbin": 17,
+            "screen": 9,
+            "printer": 8
+          },
+          "images_per_sequence": {
+            "sequence_1": 15,
+            "sequence_2": 22,
+            "sequence_3": 114,
+            "sequence_4": 28,
+            "sequence_5": 23,
+            "sequence_6": 19
+          }
+        },
+        "test": {
+          "num_images": 221,
+          "image_pct": 9.99,
+          "num_empty_images": 0,
+          "total_boxes": 443,
+          "boxes_per_class": {
+            "fireextinguisher": 172,
+            "chair": 145,
+            "exit": 55,
+            "clock": 29,
+            "trashbin": 24,
+            "screen": 10,
+            "printer": 8
+          },
+          "images_per_class": {
+            "fireextinguisher": 82,
+            "chair": 79,
+            "exit": 50,
+            "clock": 28,
+            "trashbin": 17,
+            "screen": 10,
+            "printer": 8
+          },
+          "images_per_sequence": {
+            "sequence_1": 15,
+            "sequence_2": 22,
+            "sequence_3": 114,
+            "sequence_4": 28,
+            "sequence_5": 23,
+            "sequence_6": 19
+          }
+        }
+      }
+    },
+    "temporal_block_80_10_10": {
+      "total_images": 2213,
+      "splits": {
+        "train": {
+          "num_images": 1764,
+          "image_pct": 79.71,
+          "num_empty_images": 5,
+          "total_boxes": 3651,
+          "boxes_per_class": {
+            "fireextinguisher": 1351,
+            "chair": 1316,
+            "exit": 437,
+            "clock": 222,
+            "trashbin": 170,
+            "screen": 91,
+            "printer": 64
+          },
+          "images_per_class": {
+            "fireextinguisher": 658,
+            "chair": 678,
+            "exit": 402,
+            "clock": 219,
+            "trashbin": 133,
+            "screen": 74,
+            "printer": 64
+          },
+          "images_per_sequence": {
+            "sequence_1": 116,
+            "sequence_2": 176,
+            "sequence_3": 922,
+            "sequence_4": 222,
+            "sequence_5": 181,
+            "sequence_6": 147
+          }
+        },
+        "val": {
+          "num_images": 224,
+          "image_pct": 10.12,
+          "num_empty_images": 1,
+          "total_boxes": 419,
+          "boxes_per_class": {
+            "fireextinguisher": 138,
+            "chair": 158,
+            "exit": 50,
+            "clock": 33,
+            "trashbin": 21,
+            "screen": 8,
+            "printer": 11
+          },
+          "images_per_class": {
+            "fireextinguisher": 78,
+            "chair": 88,
+            "exit": 48,
+            "clock": 33,
+            "trashbin": 21,
+            "screen": 8,
+            "printer": 11
+          },
+          "images_per_sequence": {
+            "sequence_1": 16,
+            "sequence_2": 24,
+            "sequence_3": 104,
+            "sequence_4": 32,
+            "sequence_5": 24,
+            "sequence_6": 24
+          }
+        },
+        "test": {
+          "num_images": 225,
+          "image_pct": 10.17,
+          "num_empty_images": 0,
+          "total_boxes": 525,
+          "boxes_per_class": {
+            "fireextinguisher": 195,
+            "chair": 188,
+            "exit": 58,
+            "clock": 25,
+            "trashbin": 37,
+            "screen": 16,
+            "printer": 6
+          },
+          "images_per_class": {
+            "fireextinguisher": 82,
+            "chair": 84,
+            "exit": 54,
+            "clock": 25,
+            "trashbin": 16,
+            "screen": 12,
+            "printer": 6
+          },
+          "images_per_sequence": {
+            "sequence_1": 16,
+            "sequence_2": 17,
+            "sequence_3": 128,
+            "sequence_4": 24,
+            "sequence_5": 24,
+            "sequence_6": 16
+          }
+        }
+      }
+    },
+    "oversampled_train_box_counts": {
+      "fireextinguisher": 1428,
+      "chair": 1402,
+      "exit": 536,
+      "clock": 459,
+      "trashbin": 403,
+      "screen": 186,
+      "printer": 195
+    },
+    "oversampled_train_image_entries": 2271
+  },
+  "public_benchmarks": [
+    {
+      "source": "Adhikari et al. (2018) [arXiv:1807.03142, Table I]",
+      "model": "TensorFlow SSD MobileNet",
+      "split": "80/20 sequential per-video",
+      "mAP50": 97.73,
+      "mAP50_95": null,
+      "fps": 27.41
+    },
+    {
+      "source": "Adhikari et al. (2018) [arXiv:1807.03142, Table I]",
+      "model": "RetinaNet (ResNet-50)",
+      "split": "80/20 sequential per-video",
+      "mAP50": 96.6,
+      "mAP50_95": null,
+      "fps": 13.0
+    },
+    {
+      "source": "Adhikari et al. (2018) [arXiv:1807.03142, Table I]",
+      "model": "TensorFlow Faster R-CNN (ResNet-50)",
+      "split": "80/20 sequential per-video",
+      "mAP50": 96.54,
+      "mAP50_95": null,
+      "fps": 11.8
+    },
+    {
+      "source": "Adhikari et al. (2018) [arXiv:1807.03142, Table I]",
+      "model": "RetinaNet (ResNet-101)",
+      "split": "80/20 sequential per-video",
+      "mAP50": 95.93,
+      "mAP50_95": null,
+      "fps": 9.64
+    },
+    {
+      "source": "Adhikari et al. (2018) [arXiv:1807.03142, Table I]",
+      "model": "RetinaNet (VGG-16)",
+      "split": "80/20 sequential per-video",
+      "mAP50": 95.67,
+      "mAP50_95": null,
+      "fps": 9.79
+    },
+    {
+      "source": "Adhikari et al. (2018) [arXiv:1807.03142, Table I]",
+      "model": "TensorFlow Faster R-CNN (ResNet-101)",
+      "split": "80/20 sequential per-video",
+      "mAP50": 95.06,
+      "mAP50_95": null,
+      "fps": 9.69
+    },
+    {
+      "source": "Adhikari et al. (2018) [arXiv:1807.03142, Table I]",
+      "model": "RetinaNet (VGG-19)",
+      "split": "80/20 sequential per-video",
+      "mAP50": 94.57,
+      "mAP50_95": null,
+      "fps": 8.66
+    },
+    {
+      "source": "Asim et al. (2026) [CMC, Optimized YOLOv9]",
+      "model": "Fine-Tuned YOLOv9s + Albumentations",
+      "split": "RGB TUT Indoor split",
+      "mAP50": 99.1,
+      "mAP50_95": 88.7,
+      "fps": null
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+# Raw dataset archives and extracted images (sync zip separately or auto-extract on server)
+Indoor Object Detection Dataset/
+Indoor Object Detection Dataset.zip
+data/
+datasets/
+yolo_dataset*/
+coco_annotations*/
+
+# Windows / WSL NTFS alternate data stream artifacts
+*:Zone.Identifier
+
+# Model weights, training runs, and checkpoints
+*.pt
+*.pth
+*.onnx
+*.engine
+runs/
+checkpoints/
+outputs/
+wandb/
+
+# Python virtual environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
