@@ -5,6 +5,7 @@ standard rectilinear frames (handheld / webcam / video), and 360° equirectangul
 from __future__ import annotations
 
 import io
+import json
 import threading
 import time
 from pathlib import Path
@@ -40,6 +41,7 @@ class RealtimeDetector:
         self._model = None
         self._active_model_id: str = ""
         self._class_names: Dict[int, str] = {}
+        self._per_class_thresholds: Dict[str, float] = {}
         self._device: str = "cpu"
 
         discovered = self.discover_models()
@@ -95,6 +97,17 @@ class RealtimeDetector:
             self._model = model
             self._active_model_id = model_id
             self._class_names = {int(k): str(v) for k, v in model.names.items()}
+            self._per_class_thresholds = {}
+            if candidate_path.is_file():
+                thr_json = candidate_path.with_name("per_class_thresholds.json")
+                if thr_json.is_file():
+                    try:
+                        self._per_class_thresholds = {
+                            str(k).lower(): float(v)
+                            for k, v in json.loads(thr_json.read_text(encoding="utf-8")).items()
+                        }
+                    except Exception:
+                        self._per_class_thresholds = {}
             return self.status()
 
     def status(self) -> Dict[str, object]:
@@ -103,6 +116,7 @@ class RealtimeDetector:
             "loaded": self._model is not None,
             "device": self._device,
             "classes": list(self._class_names.values()),
+            "per_class_thresholds": self._per_class_thresholds,
             "available_models": self.discover_models(),
         }
 
@@ -147,19 +161,33 @@ class RealtimeDetector:
         W, H = image.size
         t0 = time.perf_counter()
 
+        # When calibrated per-class thresholds exist alongside best.pt, scale them around default 0.30 slider
+        use_per_class = bool(self._per_class_thresholds)
+        if use_per_class:
+            scale_ratio = conf / 0.30
+            effective_floor = max(0.05, min(t * scale_ratio for t in self._per_class_thresholds.values()))
+        else:
+            scale_ratio = 1.0
+            effective_floor = conf
+
         with self._lock:
             if mode == "360_tiles":
-                raw_dets = self._predict_360_tiles(image, conf=conf, iou=iou, imgsz=imgsz)
+                raw_dets = self._predict_360_tiles(image, conf=effective_floor, iou=iou, imgsz=imgsz)
             else:
-                raw_dets = self._predict_single(image, conf=conf, iou=iou, imgsz=imgsz)
+                raw_dets = self._predict_single(image, conf=effective_floor, iou=iou, imgsz=imgsz)
 
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
 
         formatted = []
         for det in raw_dets:
+            lbl = str(det["label"])
+            sc = float(det["confidence"])
+            if use_per_class:
+                cls_thr = self._per_class_thresholds.get(lbl.lower(), 0.30) * scale_ratio
+                if sc < min(max(cls_thr, 0.05), 0.95):
+                    continue
             x1, y1, x2, y2 = det["x1"], det["y1"], det["x2"], det["y2"]
             cid = int(det["class_id"])
-            lbl = str(det["label"])
             formatted.append(
                 {
                     "class_id": cid,
