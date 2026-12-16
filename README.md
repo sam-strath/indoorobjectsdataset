@@ -91,10 +91,19 @@ Open `notebooks/indoor_object_detection_training.ipynb` on your remote Jupyter s
 
 ---
 
-## Summary: Making the Detector Robust for the Real World
+## Summary: Real-World Robustness for a Matterport-Style Workflow (Handheld & 360° Cameras)
 
-1. **Cross-Building Generalization & Group Splits:** Collect multi-building data (offices, hospitals, retail, warehouses, international ISO/NFPA exit signs) and split strictly by **building/floor** rather than video frame to eliminate temporal correlation ($r = 0.711$).
-2. **Split `fireextinguisher` into `canister` vs. `wall_sign`:** Prevents dangerous false safety compliance when a wall placard remains mounted above an empty/missing extinguisher bracket.
-3. **Out-of-Fold Label-Noise Healing:** Run 5-fold confident learning to surface and annotate missed distant objects left behind by the dataset's original two-stage semi-automatic annotation pipeline.
-4. **Open-Set Hard Negatives:** Add 10–15% negative indoor scenes containing visually confusable distractors (red jackets/hydrants, framed posters, glass reflections, green directional signs).
-5. **Low-Lux, Motion-Blur & Video-Tracking Hardening:** Augment with directional camera-pan PSF blur and emergency low-light noise; pair frame-level detections with **ByteTrack** temporal smoothing and **SAHI** tiled inference for wide-angle 4K CCTV feeds.
+This detector is designed to feed into a **Matterport-style 3D digital-twin, spatial-capture, and automated asset-tagging ("Mattertag" / BIM inventory)** pipeline. Full engineering recommendations in Section 11 of [`notebooks/indoor_object_detection_training.ipynb`](notebooks/indoor_object_detection_training.ipynb) cover:
+
+1. **360° Cameras (Equirectangular & Dual-Fisheye — Matterport Pro2/Pro3, Ricoh Theta, Insta360):**
+   - Raw equirectangular panoramas severely warp ceiling/high-wall objects (`exit` signs $\bar{y}=0.317$, `clock`s $\bar{y}=0.371$) near the zenith pole, split objects across the $\pm 180^\circ$ wrap-around seam, and crush distant placards when downsampled from `5.7K–8K`.
+   - **Solution:** Reproject each 360° station into **12–18 overlapping rectilinear gnomonic tangent-plane crops** ($90^\circ$ FoV across pitch rings $-25^\circ, 0^\circ, +30^\circ$) matching TUT Indoor's rectilinear geometry, run `YOLO11-L @ 1280px` per tile, and deduplicate on the unit sphere via **Spherical NMS / 3D Ray-Cone WBF** (plus barrel/fisheye distortion training augmentations).
+2. **Handheld Walkthrough Cameras (Smartphone / Handheld LiDAR Sweeps):**
+   - Handheld room sweeps introduce rotational pan motion blur (mirrored in `sequence_1`/`sequence_4` Laplacian variance `< 100`), rolling-shutter skew, steep upward/downward camera pitch (`0.5×` ultra-wide lenses), and window backlighting (`sequence_2`).
+   - **Solution:** Gate walkthrough video frames via **Laplacian sharpness + VIO/IMU angular velocity** so only crisp keyframes enter 3D projection, and widen pitch/roll (`degrees=15°`), perspective homography, and directional PSF blur augmentations during training.
+3. **Multi-View 2D-to-3D Lifting & Spatial Deduplication:**
+   - Because one physical object appears across 4–8 adjacent 360° stations or 20–60 handheld keyframes, refine 2D boxes with **SAM 2** foreground masks (preventing background wall depth bleed), ray-cast onto the 3D mesh/depth map via SfM/SLAM poses, and cluster in 3D space—suppressing single-view mirror/glass reflections while rescuing steep grazing-angle misses (e.g., foreshortened wall `screen`s).
+4. **Digital-Twin Asset Compliance (`fireextinguisher` Sign vs. Canister):**
+   - Split TUT Indoor's merged `fireextinguisher` class into `fireextinguisher_canister` and `fireextinguisher_sign` so automated facility/safety digital twins never tag a 2D wall placard above an empty bracket as a present extinguisher (and can auto-flag missing canisters in 3D).
+5. **Cross-Property Generalization, Open-Set Clutter & Label-Noise Healing:**
+   - Use **property-grouped splits** across residential/commercial/hospitality scans and international signage (`EXIT` text vs. ISO pictograms), add 10–15% hard-negative crops (mirrors, framed art, appliances), and heal missed semi-automatic labels via 5-fold confident learning + 3D multi-view consistency.
