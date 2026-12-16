@@ -12,11 +12,13 @@ import shutil
 import xml.etree.ElementTree as ET
 import zipfile
 from collections import Counter, defaultdict
-from dataclasses import asdict, dataclass, field
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
+from PIL import Image
 
 # Canonical 7 classes ordered by dataset frequency (matches Figure 3 in arXiv:1807.03142)
 CLASSES: List[str] = [
@@ -584,27 +586,81 @@ def compute_repeat_factors(
     return image_repeats
 
 
+def _write_or_resize_image(
+    src_img: Path,
+    dst_img: Path,
+    target_size: Optional[Tuple[int, int]],
+    use_symlinks: bool,
+    jpeg_quality: int = 92,
+) -> None:
+    if target_size is not None:
+        with Image.open(src_img) as im:
+            resized = im.resize(target_size, Image.Resampling.BILINEAR)
+            resized.save(dst_img, format="JPEG", quality=jpeg_quality)
+    elif use_symlinks:
+        try:
+            os.symlink(src_img, dst_img)
+        except OSError:
+            shutil.copy2(src_img, dst_img)
+    else:
+        shutil.copy2(src_img, dst_img)
+
+
+def scale_record(rec: ImageRecord, new_width: int, new_height: int, new_filepath: Optional[str] = None) -> ImageRecord:
+    """Return a copy of ImageRecord with bounding boxes scaled to (new_width, new_height)."""
+    sx = new_width / float(rec.width)
+    sy = new_height / float(rec.height)
+    scaled_boxes = [
+        replace(
+            b,
+            x1=b.x1 * sx,
+            y1=b.y1 * sy,
+            x2=b.x2 * sx,
+            y2=b.y2 * sy,
+        )
+        for b in rec.boxes
+    ]
+    return replace(
+        rec,
+        filepath=new_filepath if new_filepath is not None else rec.filepath,
+        width=new_width,
+        height=new_height,
+        boxes=scaled_boxes,
+    )
+
+
 def export_yolo_dataset(
     splits: Dict[str, List[ImageRecord]],
     output_dir: str | Path,
     use_symlinks: bool = True,
+    target_width: Optional[int] = None,
     oversample_threshold: float = 0.15,
     max_repeat: int = 4,
-) -> Dict[str, Path]:
-    """Export train/val/test splits into Ultralytics YOLO/RT-DETR format.
+    num_workers: int = 8,
+) -> Dict[str, object]:
+    """Export train/val/test splits into Ultralytics YOLO/RT-DETR format, optionally pre-downscaling images.
 
-    Creates:
-      - `<output_dir>/images/{train,val,test}/<seq>_<filename>.jpg`
-      - `<output_dir>/labels/{train,val,test}/<seq>_<filename>.txt`
-      - `<output_dir>/{train,train_oversampled,val,test}.txt`
-      - `<output_dir>/dataset.yaml` (standard 80/10/10)
-      - `<output_dir>/dataset_oversampled.yaml` (rare-class oversampled train, exact val/test)
+    Args:
+        splits: Dict mapping 'train', 'val', 'test' to lists of ImageRecords.
+        output_dir: Destination folder for images/, labels/, manifests, and YAML configs.
+        use_symlinks: Symlink original images when target_width is None (ignored when downscaling).
+        target_width: Optional downscaled width in pixels (e.g. 640 -> produces 640x360 JPEGs on disk,
+            cutting image pixel count and dataloader decode cost by 4x).
+        oversample_threshold: Repeat-factor sampling frequency threshold for rare training classes.
+        max_repeat: Maximum integer repeat factor per training image.
+        num_workers: Thread pool workers for parallel image downscaling.
+
+    Returns:
+        Dict with paths ('root', 'dataset_yaml', 'dataset_oversampled_yaml', 'split_summary')
+        and 'exported_splits' containing ImageRecords pointing to the exported (and scaled) images.
     """
     out = Path(output_dir).expanduser().resolve()
     if out.exists():
         shutil.rmtree(out)
 
     manifest_paths: Dict[str, List[str]] = {"train": [], "val": [], "test": []}
+    exported_splits: Dict[str, List[ImageRecord]] = {"train": [], "val": [], "test": []}
+    resize_jobs: List[Tuple[Path, Path, Optional[Tuple[int, int]]]] = []
 
     for split_name in ["train", "val", "test"]:
         img_dir = out / "images" / split_name
@@ -616,22 +672,36 @@ def export_yolo_dataset(
             stem = Path(rec.filename).stem  # e.g., frame_s1_101 (already unique across dataset)
             dst_img = img_dir / f"{stem}.jpg"
             dst_lbl = lbl_dir / f"{stem}.txt"
-
             src_img = Path(rec.filepath).resolve()
-            if use_symlinks:
-                try:
-                    os.symlink(src_img, dst_img)
-                except OSError:
-                    shutil.copy2(src_img, dst_img)
+
+            if target_width is not None and target_width != rec.width:
+                scale = target_width / float(rec.width)
+                new_w = int(target_width)
+                new_h = max(1, int(round(rec.height * scale)))
+                target_sz: Optional[Tuple[int, int]] = (new_w, new_h)
+                exp_rec = scale_record(rec, new_w, new_h, new_filepath=str(dst_img))
             else:
-                shutil.copy2(src_img, dst_img)
+                target_sz = None
+                exp_rec = replace(rec, filepath=str(dst_img))
+
+            resize_jobs.append((src_img, dst_img, target_sz))
+            exported_splits[split_name].append(exp_rec)
 
             lines: List[str] = []
-            for box in rec.boxes:
-                cid, cx, cy, bw, bh = box.to_yolo(rec.width, rec.height)
+            for box in exp_rec.boxes:
+                cid, cx, cy, bw, bh = box.to_yolo(exp_rec.width, exp_rec.height)
                 lines.append(f"{cid} {cx:.6f} {cy:.6f} {bw:.6f} {bh:.6f}")
             dst_lbl.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
             manifest_paths[split_name].append(str(dst_img))
+
+    # Execute symlinking/copying/downscaling in parallel threads (Pillow releases the GIL during JPEG decode/resize/encode)
+    with ThreadPoolExecutor(max_workers=max(1, num_workers)) as pool:
+        futures = [
+            pool.submit(_write_or_resize_image, src_p, dst_p, t_sz, use_symlinks)
+            for src_p, dst_p, t_sz in resize_jobs
+        ]
+        for fut in futures:
+            fut.result()
 
     # Write standard split manifests
     for split_name, paths in manifest_paths.items():
@@ -639,19 +709,21 @@ def export_yolo_dataset(
 
     # Write Repeat-Factor Oversampled training manifest
     repeats = compute_repeat_factors(
-        splits["train"], threshold=oversample_threshold, max_repeat=max_repeat
+        exported_splits["train"], threshold=oversample_threshold, max_repeat=max_repeat
     )
     oversampled_paths: List[str] = []
-    for rec, img_path in zip(splits["train"], manifest_paths["train"]):
+    for rec, img_path in zip(exported_splits["train"], manifest_paths["train"]):
         rep = repeats.get(rec.image_id, 1)
         oversampled_paths.extend([img_path] * rep)
     (out / "train_oversampled.txt").write_text("\n".join(oversampled_paths) + "\n", encoding="utf-8")
 
     names_yaml = "\n".join(f"  {idx}: {cname}" for idx, cname in enumerate(CLASSES))
+    sample_rec = exported_splits["train"][0]
+    res_tag = f"{sample_rec.width}x{sample_rec.height}"
 
     yaml_standard = out / "dataset.yaml"
     yaml_standard.write_text(
-        f"# TUT Indoor Object Detection Dataset (80/10/10 Stratified Split)\n"
+        f"# TUT Indoor Object Detection Dataset (80/10/10 Stratified Split @ {res_tag})\n"
         f"path: {out}\n"
         f"train: train.txt\n"
         f"val: val.txt\n"
@@ -663,7 +735,7 @@ def export_yolo_dataset(
 
     yaml_oversampled = out / "dataset_oversampled.yaml"
     yaml_oversampled.write_text(
-        f"# TUT Indoor Object Detection Dataset (Rare-Class Oversampled Train, Exact 10% Val & 10% Test)\n"
+        f"# TUT Indoor Object Detection Dataset (Rare-Class Oversampled Train, Exact 10% Val & 10% Test @ {res_tag})\n"
         f"path: {out}\n"
         f"train: train_oversampled.txt\n"
         f"val: val.txt\n"
@@ -674,7 +746,8 @@ def export_yolo_dataset(
     )
 
     # Save split metadata JSON for exact reproducibility & auditing
-    meta = summarize_splits(splits)
+    meta = summarize_splits(exported_splits)
+    meta["exported_resolution"] = res_tag
     meta["oversampled_train_entries"] = len(oversampled_paths)
     (out / "split_summary.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
@@ -683,6 +756,8 @@ def export_yolo_dataset(
         "dataset_yaml": yaml_standard,
         "dataset_oversampled_yaml": yaml_oversampled,
         "split_summary": out / "split_summary.json",
+        "exported_splits": exported_splits,
+        "exported_resolution": (sample_rec.width, sample_rec.height),
     }
 
 

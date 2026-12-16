@@ -13,6 +13,7 @@ from .dataset_utils import (
     export_yolo_dataset,
     locate_or_extract_dataset,
     parse_tut_dataset,
+    scale_record,
     summarize_splits,
     validate_splits,
 )
@@ -30,6 +31,7 @@ __all__ = [
     "export_yolo_dataset",
     "locate_or_extract_dataset",
     "parse_tut_dataset",
+    "scale_record",
     "summarize_splits",
     "validate_splits",
 ]

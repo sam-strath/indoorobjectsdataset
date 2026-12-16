@@ -105,6 +105,30 @@ class TestTUTIndoorDatasetPipeline(unittest.TestCase):
             self.assertEqual(len(val_coco["images"]), 221)
             self.assertEqual(len(val_coco["categories"]), 7)
 
+    def test_downscaled_640x360_export(self) -> None:
+        """Verify physical downscaling to 640x360 JPEGs and 0.5x scaled bounding box records."""
+        from PIL import Image
+
+        subset = {
+            "train": self.records[:10],
+            "val": self.records[10:15],
+            "test": self.records[15:20],
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_path = Path(tmpdir)
+            yolo_down = export_yolo_dataset(subset, tmp_path / "yolo_640", target_width=640)
+            self.assertEqual(yolo_down["exported_resolution"], (640, 360))
+            exp_splits = yolo_down["exported_splits"]
+            sample_rec = exp_splits["val"][0]
+            self.assertEqual((sample_rec.width, sample_rec.height), (640, 360))
+            with Image.open(sample_rec.filepath) as im:
+                self.assertEqual(im.size, (640, 360))
+            if sample_rec.boxes:
+                orig_box = subset["val"][0].boxes[0]
+                scaled_box = sample_rec.boxes[0]
+                self.assertAlmostEqual(scaled_box.width, orig_box.width * 0.5, places=3)
+                self.assertAlmostEqual(scaled_box.height, orig_box.height * 0.5, places=3)
+
 
 if __name__ == "__main__":
     unittest.main()

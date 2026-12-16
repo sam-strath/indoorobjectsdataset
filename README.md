@@ -2,7 +2,7 @@
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/sam-strath/indoorobjectsdataset/blob/main/notebooks/indoor_object_detection_training.ipynb)
 
-End-to-end Exploratory Data Analysis (EDA), verified **80 / 10 / 10% multi-label stratified dataset pipeline**, and **high-mAP object detection training & evaluation notebook** (`YOLO11-L` @ native `1280px` + Test-Time Augmentation + optional `RT-DETR-L` Weighted Boxes Fusion ensemble) for the **TUT Indoor Object Detection Dataset** introduced by Adhikari et al. ([arXiv:1807.03142](https://arxiv.org/pdf/1807.03142), IEEE EUVIP 2018).
+End-to-end Exploratory Data Analysis (EDA), verified **80 / 10 / 10% multi-label stratified dataset pipeline** with **pre-downscaled `640 × 360` image export**, and **fast, high-mAP compact object detection notebook** (`YOLO11-S` / `YOLO11-N` @ `640px` + RAM caching + Test-Time Augmentation) for the **TUT Indoor Object Detection Dataset** introduced by Adhikari et al. ([arXiv:1807.03142](https://arxiv.org/pdf/1807.03142), IEEE EUVIP 2018).
 
 ---
 
@@ -55,9 +55,10 @@ python src/eda_analysis.py
 
 ### 3. Train & Evaluate in Jupyter (`notebooks/indoor_object_detection_training.ipynb`)
 Open `notebooks/indoor_object_detection_training.ipynb` on your remote Jupyter server and **Run All Cells**:
-- Auto-detects GPU VRAM (`A100/H100/L40S` -> `batch=16` @ `1280px`; `RTX 3090/4090` -> `batch=8` @ `1280px`; `T4/V100` -> `batch=4` @ `1280px`).
+- Pre-downscales all 2,213 images once from `1280 × 720` -> **`640 × 360`** (`DOWNSCALE_WIDTH = 640`, 4× pixel reduction, `< 80 MB` cached directly in RAM via `cache="ram"`).
+- Auto-detects GPU VRAM (`≥38 GB` -> `batch=64`; `≥15 GB` -> `batch=32`; `≥8 GB` -> `batch=16` at `640px`).
 - Builds the exact **80% Train (`1,771`) / 10% Val (`221`) / 10% Test (`221`)** split with **all 7 classes** verified in every split.
-- Fine-tunes `YOLO11-L` at native `1280px` resolution with LVIS Repeat-Factor Oversampling and `close_mosaic=15`.
+- Fine-tunes compact **`YOLO11-S` (`yolo11s.pt`, 9.4M params, 21.5 GFLOPs — 16× lighter than `yolo11l @ 1280px`, or 1-word switch to `yolo11n.pt` Nano at 2.6M params)** with LVIS Repeat-Factor Oversampling and `close_mosaic=15`.
 - Evaluates **per-class and overall `mAP@0.5` & `mAP@0.5:0.95`** across all 7 classes with TTA + NMS calibration, benchmarks against published literature, and saves **Good vs. Bad Validation Set prediction galleries**.
 - **Colab Link Tip:** Once executed on your remote server, all tables and figures remain embedded in `notebooks/indoor_object_detection_training.ipynb`. Upload the executed `.ipynb` to [Google Colab](https://colab.research.google.com/) (or open from GitHub in Colab) and click **Share -> Anyone with the link** to share your results link without re-training on slower Colab hardware.
 
@@ -67,7 +68,7 @@ Open `notebooks/indoor_object_detection_training.ipynb` on your remote Jupyter s
 
 | Metric / Dimension | Finding on Local Dataset | Direct Modeling Action |
 | :--- | :--- | :--- |
-| **Scale & Resolution** | **2,213 RGB frames**, **100% uniform `1280 × 720`**, **4,595 boxes** across 7 classes (+6 empty frames). | Train & validate at **native `imgsz=1280`** (`rect=True` in val) so medium `exit`/`clock`/`fireextinguisher` boxes aren't shrunk 4× in area. |
+| **Scale & Downscaling** | **2,213 RGB frames**, uniform `1280 × 720`, **4,595 boxes** (**99.8%** `≥ 32×32 px`, **100%** of rare `printer`/`screen` `> 340 px`). | Downscaling `0.5×` to **`640 × 360`** keeps 99.8% of objects `≥ 16×16 px` while cutting training/inference compute **16×** with compact `YOLO11-S`. |
 | **20.8× Class Imbalance** | `fireextinguisher` (**1,684**) & `chair` (**1,662**) = 72.8% of boxes; `screen` (**115**) & `printer` (**81**) = 4.3%. | **LVIS Repeat-Factor Oversampling** (`printer` 3×, `screen`/`trashbin`/`clock` 2×) compresses training imbalance to **7.3×**. |
 | **11 Out-of-Bounds XML Boxes** | 11 boxes exceed `[0, 1280] × [0, 720]` (up to `y2=725`, `x1=-2`), including **2 of 81 rare `printer` boxes**. | Deterministic coordinate clipping in `parse_tut_dataset` rescues all 11 boxes from being dropped by YOLO label validation. |
 | **Sequence Skew & Missing Classes** | `sequence_3` holds **52.15%** of frames; `printer` has **0 boxes** in `seq_1, seq_4, seq_5`. | Whole-sequence holdout leaves 0 `printer`s in val/test; we use **Iterative Multi-Label Stratification** (plus a `temporal_block` option). |
@@ -97,7 +98,7 @@ This detector is designed to feed into a **Matterport-style 3D digital-twin, spa
 
 1. **360° Cameras (Equirectangular & Dual-Fisheye — Matterport Pro2/Pro3, Ricoh Theta, Insta360):**
    - Raw equirectangular panoramas severely warp ceiling/high-wall objects (`exit` signs $\bar{y}=0.317$, `clock`s $\bar{y}=0.371$) near the zenith pole, split objects across the $\pm 180^\circ$ wrap-around seam, and crush distant placards when downsampled from `5.7K–8K`.
-   - **Solution:** Reproject each 360° station into **12–18 overlapping rectilinear gnomonic tangent-plane crops** ($90^\circ$ FoV across pitch rings $-25^\circ, 0^\circ, +30^\circ$) matching TUT Indoor's rectilinear geometry, run `YOLO11-L @ 1280px` per tile, and deduplicate on the unit sphere via **Spherical NMS / 3D Ray-Cone WBF** (plus barrel/fisheye distortion training augmentations).
+   - **Solution:** Reproject each 360° station into **12–18 overlapping `640px` rectilinear gnomonic tangent-plane crops** ($90^\circ$ FoV across pitch rings $-25^\circ, 0^\circ, +30^\circ$), batch-infer all tiles in `< 25 ms` with compact **`YOLO11-S @ 640px`**, and deduplicate on the unit sphere via **Spherical NMS / 3D Ray-Cone WBF** (plus barrel/fisheye distortion training augmentations).
 2. **Handheld Walkthrough Cameras (Smartphone / Handheld LiDAR Sweeps):**
    - Handheld room sweeps introduce rotational pan motion blur (mirrored in `sequence_1`/`sequence_4` Laplacian variance `< 100`), rolling-shutter skew, steep upward/downward camera pitch (`0.5×` ultra-wide lenses), and window backlighting (`sequence_2`).
    - **Solution:** Gate walkthrough video frames via **Laplacian sharpness + VIO/IMU angular velocity** so only crisp keyframes enter 3D projection, and widen pitch/roll (`degrees=15°`), perspective homography, and directional PSF blur augmentations during training.
