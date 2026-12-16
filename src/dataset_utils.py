@@ -637,6 +637,7 @@ def export_yolo_dataset(
     oversample_threshold: float = 0.15,
     max_repeat: int = 4,
     num_workers: int = 8,
+    overwrite: bool = False,
 ) -> Dict[str, object]:
     """Export train/val/test splits into Ultralytics YOLO/RT-DETR format, optionally pre-downscaling images.
 
@@ -649,12 +650,60 @@ def export_yolo_dataset(
         oversample_threshold: Repeat-factor sampling frequency threshold for rare training classes.
         max_repeat: Maximum integer repeat factor per training image.
         num_workers: Thread pool workers for parallel image downscaling.
+        overwrite: Force full rebuild even if matching dataset export already exists on disk.
 
     Returns:
         Dict with paths ('root', 'dataset_yaml', 'dataset_oversampled_yaml', 'split_summary')
         and 'exported_splits' containing ImageRecords pointing to the exported (and scaled) images.
     """
     out = Path(output_dir).expanduser().resolve()
+    first_rec = splits["train"][0]
+    if target_width is not None and target_width != first_rec.width:
+        exp_w = int(target_width)
+        exp_h = max(1, int(round(first_rec.height * (target_width / float(first_rec.width)))))
+    else:
+        exp_w, exp_h = first_rec.width, first_rec.height
+    expected_res_tag = f"{exp_w}x{exp_h}"
+
+    # Reuse existing export if resolution and image counts already match (preserves Ultralytics .cache when resuming!)
+    summary_file = out / "split_summary.json"
+    if (
+        not overwrite
+        and summary_file.is_file()
+        and (out / "dataset.yaml").is_file()
+        and (out / "dataset_oversampled.yaml").is_file()
+    ):
+        try:
+            existing_meta = json.loads(summary_file.read_text(encoding="utf-8"))
+            expected_total = sum(len(v) for v in splits.values())
+            if (
+                existing_meta.get("exported_resolution") in {expected_res_tag, None}
+                and existing_meta.get("total_images") == expected_total
+            ):
+                cached_splits: Dict[str, List[ImageRecord]] = {"train": [], "val": [], "test": []}
+                all_exist = True
+                for sname in ["train", "val", "test"]:
+                    for rec in splits[sname]:
+                        dst_img = out / "images" / sname / f"{Path(rec.filename).stem}.jpg"
+                        if not dst_img.exists():
+                            all_exist = False
+                            break
+                        if exp_w != rec.width or exp_h != rec.height:
+                            cached_splits[sname].append(scale_record(rec, exp_w, exp_h, new_filepath=str(dst_img)))
+                        else:
+                            cached_splits[sname].append(replace(rec, filepath=str(dst_img)))
+                if all_exist:
+                    return {
+                        "root": out,
+                        "dataset_yaml": out / "dataset.yaml",
+                        "dataset_oversampled_yaml": out / "dataset_oversampled.yaml",
+                        "split_summary": summary_file,
+                        "exported_splits": cached_splits,
+                        "exported_resolution": (exp_w, exp_h),
+                    }
+        except Exception:
+            pass
+
     if out.exists():
         shutil.rmtree(out)
 

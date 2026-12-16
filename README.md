@@ -53,12 +53,15 @@ python -m unittest discover -s tests -v
 python src/eda_analysis.py
 ```
 
-### 3. Train & Evaluate in Jupyter (`notebooks/indoor_object_detection_training.ipynb`)
-Open `notebooks/indoor_object_detection_training.ipynb` on your remote Jupyter server and **Run All Cells**:
-- Pre-downscales all 2,213 images once from `1280 × 720` -> **`640 × 360`** (`DOWNSCALE_WIDTH = 640`, 4× pixel reduction, `< 80 MB` cached directly in RAM via `cache="ram"`).
-- Auto-detects GPU VRAM (`≥38 GB` -> `batch=64`; `≥15 GB` -> `batch=32`; `≥8 GB` -> `batch=16` at `640px`).
-- Builds the exact **80% Train (`1,771`) / 10% Val (`221`) / 10% Test (`221`)** split with **all 7 classes** verified in every split.
-- Fine-tunes compact **`YOLO11-S` (`yolo11s.pt`, 9.4M params, 21.5 GFLOPs — 16× lighter than `yolo11l @ 1280px`, or 1-word switch to `yolo11n.pt` Nano at 2.6M params)** with LVIS Repeat-Factor Oversampling and `close_mosaic=15`.
+### 3. Train, Resume, or Evaluate in Jupyter (`notebooks/indoor_object_detection_training.ipynb`)
+Open `notebooks/indoor_object_detection_training.ipynb` on your remote Jupyter server and choose `TRAINING_MODE` in **Section 2**:
+- **`TRAINING_MODE = "compact_640"` *(Default — Recommended for 11 GB GPUs)***:
+  - Pre-downscales all 2,213 images once from `1280 × 720` -> **`640 × 360`** (`yolo_dataset_640/`, 91 MB total cached in RAM via `cache="ram"`), keeping any existing `yolo_dataset/` and `yolo11l` checkpoints untouched.
+  - Fine-tunes COCO-pretrained **`YOLO11-S` (`yolo11s.pt`, 9.4M params, `batch=16` on 11 GB VRAM)** for **35 epochs** (`close_mosaic=10`), converging in ~3–5 minutes.
+- **`TRAINING_MODE = "resume_large"` *(Pick Up Interrupted `yolo11l` Run)***:
+  - Auto-discovers your interrupted `runs/indoor_detection/yolo11l_*/weights/last.pt` checkpoint, restores exact epoch/optimizer state, and optionally caps total epochs via `RESUME_TARGET_TOTAL_EPOCHS = 40` (saving a `last_original_backup.pt` copy) so you don't have to wait for all 100 original epochs on an 11 GB GPU.
+- **`TRAINING_MODE = "eval_existing"`**:
+  - Skips training and immediately evaluates + generates Good/Bad validation galleries from an existing `best.pt` checkpoint (and automatically compares all completed runs side-by-side in Section 9).
 - Evaluates **per-class and overall `mAP@0.5` & `mAP@0.5:0.95`** across all 7 classes with TTA + NMS calibration, benchmarks against published literature, and saves **Good vs. Bad Validation Set prediction galleries**.
 - **Colab Link Tip:** Once executed on your remote server, all tables and figures remain embedded in `notebooks/indoor_object_detection_training.ipynb`. Upload the executed `.ipynb` to [Google Colab](https://colab.research.google.com/) (or open from GitHub in Colab) and click **Share -> Anyone with the link** to share your results link without re-training on slower Colab hardware.
 
